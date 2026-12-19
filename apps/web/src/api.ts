@@ -1,0 +1,1 @@
+export async function api<T>(path:string,body?:object):Promise<T>{const r=await fetch('/api'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});if(!r.ok){const e=await r.json().catch(()=>({}));throw Error(e.error||'Request failed')}return r.status===204?undefined as T:r.json()}
