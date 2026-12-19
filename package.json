@@ -1,11 +1,11 @@
 {
   "name": "roxlink",
-  "version": "0.2.0",
+  "version": "0.5.1",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "concurrently \"node --env-file=.env server/index.js\" \"vite\"",
-    "build": "tsc --noEmit && vite build",
+    "build": "node scripts/icons.mjs && tsc --noEmit && vite build",
     "start": "node --env-file=.env server/index.js"
   },
   "dependencies": {
