@@ -1,0 +1,18 @@
+import React,{useEffect,useState} from 'react';
+import {api} from './api';
+type Person={id:string;username:string;display_name?:string;activity_text?:string;count?:number};
+type Results={users:Person[];communities:{id:string;name:string;description:string}[]};
+type Notices={messages:Person[];requests:Person[]};
+export function Discovery({ru,onPeer,onRefresh}:{ru:boolean;onPeer:(id:string)=>void;onRefresh:()=>void}){
+const t=(a:string,b:string)=>ru?b:a;
+const [tab,T]=useState(''),[q,Q]=useState(''),[results,R]=useState<Results>({users:[],communities:[]}),[notices,N]=useState<Notices>({messages:[],requests:[]}),[visible,V]=useState(false),[activity,A]=useState(''),[error,E]=useState('');
+useEffect(()=>{let live=true;const load=()=>api<Notices>('/social/notifications').then(v=>{if(live)N(v)}).catch(()=>{});void load();const timer=setInterval(load,15000);window.addEventListener('roxlink:dm',load);return()=>{live=false;clearInterval(timer);window.removeEventListener('roxlink:dm',load)}},[]);
+useEffect(()=>{if(tab!=='privacy')return;let live=true;api<{discoverable:boolean;activity_text:string}>('/social/preferences').then(v=>{if(live){V(v.discoverable);A(v.activity_text)}}).catch(e=>E(e.message));return()=>{live=false}},[tab]);
+useEffect(()=>{R({users:[],communities:[]});if(tab!=='search'||q.trim().length<2)return;let live=true;const timer=setTimeout(()=>{api<Results>('/discovery?q='+encodeURIComponent(q.trim())).then(v=>{if(live)R(v)}).catch(e=>{if(live)E(e.message)})},300);return()=>{live=false;clearTimeout(timer)}},[q,tab]);
+async function run(fn:()=>Promise<void>){E('');try{await fn()}catch(e){E((e as Error).message)}}
+const total=notices.requests.length+notices.messages.reduce((n,m)=>n+(m.count||0),0);
+return <div className="social-discovery"><nav>{[['search',t('Search','Поиск')],['notifications',t('Notifications','Уведомления')+(total?' ('+total+')':'')],['privacy',t('Privacy & activity','Приватность и статус')]].map(([key,label])=><button key={key} aria-pressed={tab===key} onClick={()=>{T(tab===key?'':key);E('')}}>{label}</button>)}</nav>
+{tab==='search'&&<section><input aria-label={t('Search','Поиск')} maxLength={48} value={q} onChange={e=>Q(e.target.value)} placeholder={t('Users and communities','Пользователи и сообщества')}/>{results.users.map(u=><div key={u.id}><strong>{u.display_name||u.username}</strong><small> @{u.username} {u.activity_text}</small><button onClick={()=>void run(async()=>{await api('/friends/request',{username:u.username});onRefresh()})}>{t('Add friend','Добавить друга')}</button></div>)}{results.communities.map(c=><div key={c.id}><strong>{c.name}</strong><p>{c.description}</p></div>)}</section>}
+{tab==='notifications'&&<section>{notices.messages.map(m=><button key={m.id} onClick={()=>{onPeer(m.id);T('')}}>{m.username} · {m.count}</button>)}{notices.requests.map(m=><div key={m.id}>{m.username}<button onClick={()=>void run(async()=>{await api('/friends/respond',{userId:m.id,accept:true});N(old=>({...old,requests:old.requests.filter(x=>x.id!==m.id)}));onRefresh()})}>{t('Accept','Принять')}</button></div>)}{!total&&<p>{t('No new notifications','Нет новых уведомлений')}</p>}</section>}
+{tab==='privacy'&&<form onSubmit={e=>{e.preventDefault();void run(async()=>{await api('/social/preferences',{discoverable:visible,activityText:activity});T('')})}}><label><input type="checkbox" checked={visible} onChange={e=>V(e.target.checked)}/>{t('Appear in public search','Показывать профиль в поиске')}</label><input maxLength={80} value={activity} onChange={e=>A(e.target.value)} placeholder={t('Activity status','Статус активности')}/><button>{t('Save','Сохранить')}</button></form>}<p role="alert">{error}</p></div>
+}
