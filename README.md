@@ -1,13 +1,19 @@
 # RoxLink
 
-A web-first communication platform for communities and real-time messaging.
+Web-first communication platform.
 
-## Development status
+## 0.2.0 development preview
 
-0.1.0 — experimental foundation. Not production ready.
+Community creation, owner-managed channels, profiles, moderation endpoints, chat and theme settings. Localization is partial. Friends, direct messages, invitations and voice are not implemented. Not ready for public deployment.
 
 ## Local development
 
-Install Node.js 22+ and PostgreSQL. Create a database, apply `server/schema.sql`, copy `.env.example` to `.env`, then run `npm install` and `npm run dev`. Open http://localhost:5173.
+Use Node.js 22+ and PostgreSQL. Create a database and apply both SQL files in order:
 
-Voice and video are planned, not implemented.
+```sh
+psql "$DATABASE_URL" -f server/schema.sql
+psql "$DATABASE_URL" -f server/migrations/002.sql
+npm install
+```
+
+Copy .env.example to .env and configure DATABASE_URL and APP_ORIGIN. Run npm run dev and open http://localhost:5173. For a production-style local build use npm run build and npm start, with APP_ORIGIN matching the served origin. Build and integration testing remain pending.
