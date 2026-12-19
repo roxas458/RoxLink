@@ -1,6 +1,6 @@
 {
   "name": "@roxlink/ui",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": true,
   "type": "module",
   "types": "index.ts",
@@ -8,6 +8,6 @@
     "react": "^19.0.0"
   },
   "dependencies": {
-    "@roxlink/protocol": "0.7.0"
+    "@roxlink/protocol": "0.8.0"
   }
 }

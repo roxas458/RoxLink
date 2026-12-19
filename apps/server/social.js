@@ -1,13 +1,33 @@
+import {events,dmAccess} from './events.js';
 import {randomBytes} from 'node:crypto';
 export function socialRoutes(app,db,route){
 const id=v=>/^\d{1,18}$/.test(String(v));
 app.get('/api/friends',route(async(req,res)=>res.json((await db.query("SELECT f.sender,f.recipient,f.accepted,u.id,u.username FROM friendships f JOIN users u ON u.id=CASE WHEN f.sender=$1 THEN f.recipient ELSE f.sender END WHERE (f.sender=$1 OR f.recipient=$1) AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker=$1 AND blocked=u.id) OR (blocked=$1 AND blocker=u.id))",[req.user.id])).rows)));
 app.post('/api/friends/request',route(async(req,res)=>{if(typeof req.body.username!=='string')return res.sendStatus(400);const r=await db.query("INSERT INTO friendships(sender,recipient) SELECT $1,id FROM users WHERE username=$2 AND id<>$1 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker=$1 AND blocked=users.id) OR (blocked=$1 AND blocker=users.id)) ON CONFLICT DO NOTHING",[req.user.id,req.body.username]);res.sendStatus(r.rowCount?201:409)}));
 app.post('/api/friends/respond',route(async(req,res)=>{if(!id(req.body.userId)||typeof req.body.accept!=='boolean')return res.sendStatus(400);await db.query(req.body.accept?'UPDATE friendships SET accepted=true WHERE sender=$1 AND recipient=$2':'DELETE FROM friendships WHERE sender=$1 AND recipient=$2 AND NOT accepted',[req.body.userId,req.user.id]);res.sendStatus(204)}));
-const allowed="EXISTS(SELECT 1 FROM friendships WHERE accepted AND ((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1))) AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker=$1 AND blocked=$2) OR (blocker=$2 AND blocked=$1))";
-app.get('/api/dm/:id',route(async(req,res)=>{if(!id(req.params.id))return res.sendStatus(400);res.json((await db.query("SELECT * FROM (SELECT id,sender,body,created_at FROM direct_messages WHERE ((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1)) AND "+allowed+" ORDER BY id DESC LIMIT 100) m ORDER BY id",[req.user.id,req.params.id])).rows)}));
-app.post('/api/dm/:id',route(async(req,res)=>{const body=req.body.body;if(!id(req.params.id)||typeof body!=='string'||!body.trim()||body.length>2000)return res.sendStatus(400);const r=await db.query("INSERT INTO direct_messages(sender,recipient,body) SELECT $1,$2,$3 WHERE "+allowed+" AND NOT EXISTS(SELECT 1 FROM direct_messages WHERE sender=$1 AND created_at>now()-interval '1 second') RETURNING id",[req.user.id,req.params.id,body.trim()]);res.sendStatus(r.rowCount?201:403)}));
+const allowed=dmAccess;
+const typingTimes=new Map();
+app.get('/api/dm/:id',route(async(req,res)=>{if(!id(req.params.id))return res.sendStatus(400);res.json((await db.query("SELECT * FROM (SELECT id,sender,recipient,body,created_at,edited_at,delivered_at,read_at FROM direct_messages WHERE ((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1)) AND "+allowed+" AND ($3::bigint IS NULL OR id<$3) ORDER BY id DESC LIMIT 100) m ORDER BY id",[req.user.id,req.params.id,id(req.query.before)?req.query.before:null])).rows)}));
+app.post('/api/dm/:id',route(async(req,res)=>{const body=req.body.body;if(!id(req.params.id)||typeof body!=='string'||!body.trim()||body.length>2000)return res.sendStatus(400);const r=await db.query("INSERT INTO direct_messages(sender,recipient,body) SELECT $1,$2,$3 WHERE "+allowed+" AND NOT EXISTS(SELECT 1 FROM direct_messages WHERE sender=$1 AND created_at>now()-interval '1 second') RETURNING id,sender,recipient,body,created_at",[req.user.id,req.params.id,body.trim()]);if(r.rowCount)events.emit('dm',r.rows[0]);res.sendStatus(r.rowCount?201:403)}));
 
+app.post('/api/dm/:id/typing',route(async(req,res)=>{if(!id(req.params.id))return res.sendStatus(400);const now=Date.now(),key=String(req.user.id);if(now-(typingTimes.get(key)||0)<1500)return res.sendStatus(204);if(typingTimes.size>=10000)typingTimes.clear();typingTimes.set(key,now);if(!(await db.query('SELECT 1 WHERE '+allowed,[req.user.id,req.params.id])).rowCount)return res.sendStatus(403);events.emit('dm-typing',{sender:req.user.id,recipient:req.params.id});res.sendStatus(204)}));
+app.post('/api/dm/:id/receipt',route(async(req,res)=>{
+const peer=req.params.id,{messageId,read}=req.body;
+if(!id(peer)||!id(messageId)||typeof read!=='boolean')return res.sendStatus(400);
+const r=await db.query("UPDATE direct_messages SET delivered_at=COALESCE(delivered_at,now()),read_at=CASE WHEN $4 THEN COALESCE(read_at,now()) ELSE read_at END WHERE recipient=$1 AND sender=$2 AND id<=$3 AND "+allowed+" AND (delivered_at IS NULL OR ($4 AND read_at IS NULL)) RETURNING id,sender,recipient,body,created_at,edited_at,delivered_at,read_at",[req.user.id,peer,messageId,read]);
+for(const m of r.rows)events.emit('dm',m);res.sendStatus(204);
+}));
+app.get('/api/dm-unread',route(async(req,res)=>res.json((await db.query("SELECT sender,count(*)::int AS count FROM direct_messages WHERE recipient=$1 AND read_at IS NULL AND EXISTS(SELECT 1 FROM friendships f WHERE f.accepted AND ((f.sender=$1 AND f.recipient=direct_messages.sender) OR (f.recipient=$1 AND f.sender=direct_messages.sender))) AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker=$1 AND blocked=direct_messages.sender) OR (blocked=$1 AND blocker=direct_messages.sender)) GROUP BY sender",[req.user.id])).rows)));
+app.post('/api/dm/:id/edit',route(async(req,res)=>{
+const {messageId,body}=req.body;if(!id(req.params.id)||!id(messageId)||typeof body!=='string'||!body.trim()||body.length>2000)return res.sendStatus(400);
+const r=await db.query("UPDATE direct_messages SET body=$4,edited_at=now() WHERE sender=$1 AND recipient=$2 AND id=$3 AND "+allowed+" RETURNING id,sender,recipient,body,created_at,edited_at,delivered_at,read_at",[req.user.id,req.params.id,messageId,body.trim()]);
+if(r.rowCount)events.emit('dm',r.rows[0]);res.sendStatus(r.rowCount?204:403);
+}));
+app.post('/api/dm/:id/delete',route(async(req,res)=>{
+if(!id(req.params.id)||!id(req.body.messageId))return res.sendStatus(400);
+const r=await db.query("DELETE FROM direct_messages WHERE sender=$1 AND recipient=$2 AND id=$3 AND "+allowed+" RETURNING id,sender,recipient",[req.user.id,req.params.id,req.body.messageId]);
+if(r.rowCount)events.emit('dm',{...r.rows[0],deleted:true});res.sendStatus(r.rowCount?204:403);
+}));
 app.get('/api/profile/self',route(async(req,res)=>res.json((await db.query('SELECT username,display_name,avatar_color,bio,status_text FROM users WHERE id=$1',[req.user.id])).rows[0])));
 app.post('/api/profile/details',route(async(req,res)=>{const {bio,status}=req.body;if(typeof bio!=='string'||bio.length>280||typeof status!=='string'||status.length>80)return res.sendStatus(400);await db.query('UPDATE users SET bio=$1,status_text=$2 WHERE id=$3',[bio,status,req.user.id]);res.sendStatus(204)}));
 app.post('/api/communities/:id/invite',route(async(req,res)=>{const hours=req.body.hours??24,max=req.body.maxUses??null;if(!id(req.params.id)||!Number.isInteger(hours)||hours<1||hours>168||(max!==null&&(!Number.isInteger(max)||max<1||max>1000)))return res.sendStatus(400);const token=randomBytes(24).toString('hex');const r=await db.query("INSERT INTO community_invites(token,community_id,expires_at,max_uses) SELECT $1,id,now()+$4::int*interval '1 hour',$5 FROM communities WHERE id=$2 AND owner_id=$3 RETURNING token",[token,req.params.id,req.user.id,hours,max]);if(!r.rowCount)return res.sendStatus(403);res.json(r.rows[0])}));
