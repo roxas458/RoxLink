@@ -1,6 +1,6 @@
 {
   "name": "@roxlink/web",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,9 +8,9 @@
     "build": "tsc --noEmit && vite build"
   },
   "dependencies": {
-    "@roxlink/protocol": "0.8.0",
+    "@roxlink/protocol": "0.8.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
-    "@roxlink/ui": "0.8.0"
+    "@roxlink/ui": "0.8.1"
   }
 }
