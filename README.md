@@ -8,7 +8,7 @@
 
 [Open RoxLink](https://roxlink.onrender.com) · [Report an issue](https://github.com/roxas458/RoxLink/issues)
 
-![Version](https://img.shields.io/badge/stable-0.8.0-6875e8)
+![Version](https://img.shields.io/badge/development-0.9.0-6875e8)
 ![License](https://img.shields.io/badge/license-MIT-6875e8)
 [![Build](https://github.com/roxas458/RoxLink/actions/workflows/validate.yml/badge.svg?branch=main)](https://github.com/roxas458/RoxLink/actions/workflows/validate.yml)
 
@@ -87,6 +87,7 @@ Messaging requires an internet connection. The offline fallback does not cache p
 | --- | --- |
 | 0.7.0 | Modular architecture and shared workspaces |
 | 0.8.0 | Real-time direct messages, delivery receipts, typing indicators and social experience |
+| 0.9.0 | Private group chats, group avatars, opt-in discovery and social notifications |
 | Future | Further mobile improvements and platform expansion |
 
 Voice and video calls are not currently supported. RoxLink is under active development; automated builds do not replace full security and device testing.
