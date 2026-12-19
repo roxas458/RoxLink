@@ -1,12 +1,13 @@
 {
   "name": "roxlink",
-  "version": "0.5.2",
+  "version": "0.6.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "concurrently \"node --env-file=.env server/index.js\" \"vite\"",
-    "build": "node scripts/icons.mjs && tsc --noEmit && vite build",
-    "start": "node --env-file=.env server/index.js"
+    "build": "npm run check:server && node scripts/icons.mjs && tsc --noEmit && vite build",
+    "start": "node --env-file=.env server/index.js",
+    "check:server": "node --check server/index.js && node --check server/community-admin.js && node --check server/social.js"
   },
   "dependencies": {
     "react": "^19.0.0",
