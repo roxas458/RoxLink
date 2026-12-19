@@ -10,7 +10,7 @@ await page.locator('input[type=password]').fill('SmokeTestPassword123');
 await page.getByRole('button',{name:/^(Register|Регистрация)$/}).click();
 await page.locator('.shell').waitFor({timeout:15000});
 await page.evaluate(async()=>{const r=await fetch('/api/groups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'UX test group'})});if(!r.ok)throw Error('Group creation '+r.status);});
-await page.getByRole('button',{name:/Friends|Друзья/i}).first().click();
+if(viewport.width>700)await page.locator('.rail button.logo').click();else await page.locator('.mobile-nav').getByRole('button',{name:/Friends|Друзья/i}).click();
 await page.locator('.social').waitFor();
 await page.locator('.conversation-row').filter({hasText:'UX test group'}).first().click();
 await page.locator('.group-thread').waitFor();
