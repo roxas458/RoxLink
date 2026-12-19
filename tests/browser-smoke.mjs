@@ -9,5 +9,15 @@ await page.locator('#root input').first().fill('smoke_'+Date.now());
 await page.locator('input[type=password]').fill('SmokeTestPassword123');
 await page.getByRole('button',{name:/^(Register|Регистрация)$/}).click();
 await page.locator('.shell').waitFor({timeout:15000});
+await page.evaluate(async()=>{const r=await fetch('/api/groups',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:'UX test group'})});if(!r.ok)throw Error('Group creation '+r.status);});
+if(viewport.width>700)await page.locator('.rail button.logo').click();else await page.locator('.mobile-nav').getByRole('button',{name:/Friends|Друзья/i}).click();
+await page.locator('.social').waitFor();
+await page.locator('.conversation-row').filter({hasText:'UX test group'}).first().click();
+await page.locator('.group-thread').waitFor();
+const long='x'.repeat(1800);
+await page.locator('.group-thread .dm-compose input').fill(long);
+await page.locator('.group-thread .dm-compose button').click();
+await page.locator('.group-thread .dm-text').filter({hasText:long}).waitFor();
+assert.ok(await page.locator('.group-thread').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
 assert.deepEqual(errors,[]);await page.close();
 }}finally{await browser.close()}
