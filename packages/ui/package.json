@@ -1,0 +1,13 @@
+{
+  "name": "@roxlink/ui",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "types": "index.ts",
+  "peerDependencies": {
+    "react": "^19.0.0"
+  },
+  "dependencies": {
+    "@roxlink/protocol": "0.7.0"
+  }
+}

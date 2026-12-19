@@ -1,5 +1,4 @@
-import {CommunityRail} from './components/community-rail';
-import {ChatStatus} from './components/chat-status';
+import {CommunityRail,ChatStatus} from '@roxlink/ui';
 import {CommunitySettings} from './community-settings';
 /// <reference types="vite/client" />
 import React,{useEffect,useState,useRef} from 'react';
