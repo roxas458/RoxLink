@@ -1,1 +1,0 @@
-CREATE TABLE IF NOT EXISTS profile_images(user_id bigint REFERENCES users ON DELETE CASCADE, kind text CHECK(kind IN ('avatar','banner')), data bytea NOT NULL CHECK(octet_length(data)<=524288), PRIMARY KEY(user_id,kind));

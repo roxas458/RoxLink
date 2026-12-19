@@ -1,1 +1,0 @@
-CREATE TABLE IF NOT EXISTS custom_role_members(role_id bigint REFERENCES custom_roles ON DELETE CASCADE,user_id bigint REFERENCES users ON DELETE CASCADE,PRIMARY KEY(role_id,user_id));
