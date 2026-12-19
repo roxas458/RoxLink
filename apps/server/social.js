@@ -9,6 +9,7 @@ const allowed=dmAccess;
 app.get('/api/dm/:id',route(async(req,res)=>{if(!id(req.params.id))return res.sendStatus(400);res.json((await db.query("SELECT * FROM (SELECT id,sender,recipient,body,created_at,edited_at,delivered_at,read_at FROM direct_messages WHERE ((sender=$1 AND recipient=$2) OR (sender=$2 AND recipient=$1)) AND "+allowed+" AND ($3::bigint IS NULL OR id<$3) ORDER BY id DESC LIMIT 100) m ORDER BY id",[req.user.id,req.params.id,id(req.query.before)?req.query.before:null])).rows)}));
 app.post('/api/dm/:id',route(async(req,res)=>{const body=req.body.body;if(!id(req.params.id)||typeof body!=='string'||!body.trim()||body.length>2000)return res.sendStatus(400);const r=await db.query("INSERT INTO direct_messages(sender,recipient,body) SELECT $1,$2,$3 WHERE "+allowed+" AND NOT EXISTS(SELECT 1 FROM direct_messages WHERE sender=$1 AND created_at>now()-interval '1 second') RETURNING id,sender,recipient,body,created_at",[req.user.id,req.params.id,body.trim()]);if(r.rowCount)events.emit('dm',r.rows[0]);res.sendStatus(r.rowCount?201:403)}));
 
+app.post('/api/dm/:id/typing',route(async(req,res)=>{if(!id(req.params.id))return res.sendStatus(400);events.emit('dm-typing',{sender:req.user.id,recipient:req.params.id});res.sendStatus(204)}));
 app.post('/api/dm/:id/receipt',route(async(req,res)=>{
 const peer=req.params.id,{messageId,read}=req.body;
 if(!id(peer)||!id(messageId)||typeof read!=='boolean')return res.sendStatus(400);
