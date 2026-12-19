@@ -1,3 +1,4 @@
+import {profileImages} from './profile-images.js';
 import {accountRoutes} from './account.js';
 import {mediaRoutes} from './media.js';
 import {socialRoutes} from './social.js';
@@ -27,6 +28,7 @@ communityRoutes(app,db,route);
 socialRoutes(app,db,route);
 accountRoutes(app,db,route,req=>hash(parse(req.headers.cookie||'').roxlink||''));
 mediaRoutes(app,db,route);
+profileImages(app,db,route);
 app.get('/api/channels',route(async(req,res)=>res.json((await db.query('SELECT channels.id,channels.name,communities.name AS community, communities.id AS community_id FROM channels JOIN communities ON communities.id=community_id WHERE communities.owner_id IS NULL OR EXISTS(SELECT 1 FROM community_members m WHERE m.community_id=communities.id AND m.user_id=$1) ORDER BY channels.id',[req.user.id])).rows)));
 app.get('/api/channels/:id/messages',route(async(req,res)=>{
 const before=/^\d{1,18}$/.test(String(req.query.before))?req.query.before:null;
@@ -47,6 +49,7 @@ try {
   await migrationClient.query(await readFile(new URL('./migrations/003.sql',import.meta.url),'utf8'));
   await migrationClient.query(await readFile(new URL('./migrations/004.sql',import.meta.url),'utf8'));
   await migrationClient.query(await readFile(new URL('./migrations/005.sql',import.meta.url),'utf8'));
+  await migrationClient.query(await readFile(new URL('./migrations/006.sql',import.meta.url),'utf8'));
   console.log('Database initialized');
 } catch(err) {
   await migrationClient.query('ROLLBACK').catch(()=>{});
