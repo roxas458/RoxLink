@@ -5,7 +5,7 @@ type Member={id:string;username:string};
 export function CommunitySettings({id,owner,ru,members,close,refresh}:{id:string;owner:boolean;ru:boolean;members:Member[];close:()=>void;refresh:()=>void}){
 const t=(a:string,b:string)=>ru?b:a,base='/api/communities/'+id;
 const [tab,T]=useState('images'),[notice,N]=useState(''),[busy,B]=useState(false),[roles,R]=useState<Role[]>([]),[invites,I]=useState<Invite[]>([]),[name,S]=useState(''),[color,C]=useState('#6875e8'),[permissions,P]=useState<string[]>([]),[member,M]=useState(''),[role,Q]=useState(''),[hours,H]=useState('24'),[limit,L]=useState(''),[revision,V]=useState(0);
-async function request(path:string,body?:object){const r=await fetch(base+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});if(!r.ok)throw Error('HTTP '+r.status);return r.status===204?null:r.json()}
+async function request(path:string,body?:object){const r=await fetch(base+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});if(!r.ok)throw Error('HTTP '+r.status);return r.headers.get('content-type')?.includes('application/json')?r.json():null}
 async function run(fn:()=>Promise<void>){B(true);N('');try{await fn();N(t('Saved','Сохранено'))}catch(e){N(String(e))}finally{B(false)}}
 async function load(){if(owner){R(await request('/roles'));I(await request('/invites'))}}
 useEffect(()=>{void load().catch(e=>N(String(e)))},[id,owner]);
