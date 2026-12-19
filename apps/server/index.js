@@ -1,3 +1,4 @@
+import {fileURLToPath} from 'node:url';
 import {channelRoutes} from './channels.js';
 import {communityAdmin} from './community-admin.js';
 import {profileImages} from './profile-images.js';
@@ -27,7 +28,7 @@ mediaRoutes(app,db,route);
 profileImages(app,db,route);
 channelRoutes(app,db,route);
 const server=createRealtime({app,db,route,user,origin});
-app.use(express.static('dist'));
+app.use(express.static(fileURLToPath(new URL('../web/dist/',import.meta.url))));
 app.use((err,req,res,next)=>{console.error(err.message);res.status(err.type==='entity.too.large'?413:500).json({error:err.type==='entity.too.large'?'Payload too large':'Server error'})});
 await initializeDatabase(db);
 server.listen(Number(process.env.PORT||3000),'0.0.0.0');

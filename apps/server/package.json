@@ -1,0 +1,13 @@
+{
+  "name": "@roxlink/server",
+  "version": "0.7.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "ws": "^8.18.0",
+    "bcryptjs": "^3.0.2",
+    "cookie": "^1.0.2"
+  }
+}
