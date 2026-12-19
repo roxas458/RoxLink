@@ -1,3 +1,4 @@
+/// <reference types="vite/client" />
 import React,{useEffect,useState,useRef} from 'react';
 import {createRoot} from 'react-dom/client';
 import './style.css';
