@@ -7,7 +7,7 @@
     "dev": "concurrently \"node --env-file=.env server/index.js\" \"npm run dev -w @roxlink/web\"",
     "build": "npm run check:server && npm test && node scripts/icons.mjs && npm run build -w @roxlink/web",
     "start": "node --env-file=.env server/index.js",
-    "check:server": "node --check apps/server/index.js && node --check apps/server/community-admin.js && node --check apps/server/social.js && node --check apps/server/database.js && node --check apps/server/realtime.js && node --check apps/server/auth.js && node --check apps/server/channels.js && node --check apps/server/permissions.js",
+    "check:server": "node --check apps/server/index.js && node --check apps/server/community-admin.js && node --check apps/server/social.js && node --check apps/server/database.js && node --check apps/server/realtime.js && node --check apps/server/auth.js && node --check apps/server/channels.js && node --check apps/server/permissions.js && node --check apps/server/groups.js && node --check apps/server/discovery.js",
     "test": "node --test tests/*.test.js"
   },
   "dependencies": {
