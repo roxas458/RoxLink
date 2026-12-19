@@ -1,3 +1,4 @@
+import {groupRoutes} from './groups.js';
 import {discoveryRoutes} from './discovery.js';
 import {fileURLToPath} from 'node:url';
 import {channelRoutes} from './channels.js';
@@ -25,6 +26,7 @@ communityRoutes(app,db,route);
 communityAdmin(app,db,route);
 socialRoutes(app,db,route);
 discoveryRoutes(app,db,route);
+groupRoutes(app,db,route);
 accountRoutes(app,db,route,sessionHash);
 mediaRoutes(app,db,route);
 profileImages(app,db,route);
