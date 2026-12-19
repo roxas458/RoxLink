@@ -19,9 +19,10 @@ if(!validId(req.params.id)||typeof req.body.discoverable!=='boolean')return res.
 const r=await db.query('UPDATE communities SET discoverable=$3 WHERE id=$1 AND owner_id=$2',[req.params.id,req.user.id,req.body.discoverable]);res.sendStatus(r.rowCount?204:403);
 }));
 app.get('/api/social/notifications',route(async(req,res)=>{
-const [dm,friends]=await Promise.all([
+const [dm,friends,groups]=await Promise.all([
 db.query("SELECT u.id,u.username,count(*)::int AS count FROM direct_messages d JOIN users u ON u.id=d.sender WHERE d.recipient=$1 AND d.read_at IS NULL AND EXISTS(SELECT 1 FROM friendships f WHERE f.accepted AND ((f.sender=$1 AND f.recipient=u.id) OR (f.recipient=$1 AND f.sender=u.id))) AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker=$1 AND blocked=u.id) OR (blocked=$1 AND blocker=u.id)) GROUP BY u.id,u.username ORDER BY count DESC LIMIT 50",[req.user.id]),
-db.query("SELECT u.id,u.username FROM friendships f JOIN users u ON u.id=f.sender WHERE f.recipient=$1 AND NOT f.accepted AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker=$1 AND blocked=u.id) OR (blocked=$1 AND blocker=u.id)) LIMIT 50",[req.user.id])]);
-res.json({messages:dm.rows,requests:friends.rows});
+db.query("SELECT u.id,u.username FROM friendships f JOIN users u ON u.id=f.sender WHERE f.recipient=$1 AND NOT f.accepted AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker=$1 AND blocked=u.id) OR (blocked=$1 AND blocker=u.id)) LIMIT 50",[req.user.id]),
+db.query('SELECT g.id,g.name,count(*)::int AS count FROM group_chats g JOIN group_chat_members gm ON gm.group_id=g.id AND gm.user_id=$1 JOIN group_chat_messages m ON m.group_id=g.id WHERE m.sender<>$1 AND NOT EXISTS(SELECT 1 FROM group_message_receipts r WHERE r.message_id=m.id AND r.user_id=$1 AND r.read_at IS NOT NULL) AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker=$1 AND blocked=m.sender) OR (blocked=$1 AND blocker=m.sender)) GROUP BY g.id,g.name LIMIT 50',[req.user.id])]);
+res.json({messages:dm.rows,requests:friends.rows,groups:groups.rows});
 }));
 }

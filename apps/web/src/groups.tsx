@@ -8,6 +8,7 @@ const t=(a:string,b:string)=>ru?b:a;
 const [open,O]=useState(false),[groups,G]=useState<Group[]>([]),[id,I]=useState(''),[name,N]=useState(''),[members,U]=useState<Person[]>([]),[messages,M]=useState<Message[]>([]),[draft,D]=useState(''),[error,E]=useState(''),[busy,B]=useState(false),[invite,V]=useState('');
 const [older,Older]=useState<Message[]>([]),[rename,Rename]=useState('');
 const [imageRevision,ImageRevision]=useState(0);
+useEffect(()=>{const select=(e:Event)=>{O(true);I((e as CustomEvent<string>).detail)};window.addEventListener('roxlink:open-group',select);return()=>window.removeEventListener('roxlink:open-group',select)},[]);
 const selected=groups.find(g=>g.id===id);
 const refresh=async()=>G(await api<Group[]>('/groups'));
 async function act(fn:()=>Promise<void>){if(busy)return;B(true);E('');try{await fn()}catch(e){E((e as Error).message)}finally{B(false)}}
