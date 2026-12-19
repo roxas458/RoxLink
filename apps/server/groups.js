@@ -2,6 +2,11 @@ import {validId} from './permissions.js';
 import {events,dmAccess} from './events.js';
 export function groupRoutes(app,db,route){
 const member=async(g,u)=>(await db.query('SELECT 1 FROM group_chat_members WHERE group_id=$1 AND user_id=$2',[g,u])).rowCount;
+app.post('/api/groups/:id/receipt',route(async(req,res)=>{
+const g=req.params.id,u=req.user.id,m=req.body.messageId,read=req.body.read;
+if(!validId(g)||!validId(m)||typeof read!=='boolean')return res.sendStatus(400);
+const r=await db.query('INSERT INTO group_message_receipts(message_id,user_id,read_at) SELECT msg.id,$2,CASE WHEN $4::boolean THEN now() ELSE NULL END FROM group_chat_messages msg JOIN group_chat_members gm ON gm.group_id=msg.group_id AND gm.user_id=$2 WHERE msg.group_id=$1 AND msg.id=$3 AND msg.sender<>$2 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker=$2 AND blocked=msg.sender) OR (blocked=$2 AND blocker=msg.sender)) ON CONFLICT(message_id,user_id) DO UPDATE SET read_at=COALESCE(group_message_receipts.read_at,EXCLUDED.read_at) RETURNING message_id',[g,u,m,read]);res.sendStatus(r.rowCount?204:403);
+}));
 const name=v=>typeof v==='string'&&v.trim().length>0&&v.length<=80;
 app.get('/api/groups',route(async(req,res)=>res.json((await db.query('SELECT g.* FROM group_chats g JOIN group_chat_members m ON m.group_id=g.id WHERE m.user_id=$1 ORDER BY g.id DESC',[req.user.id])).rows)));
 app.post('/api/groups',route(async(req,res)=>{
@@ -23,7 +28,7 @@ res.json((await db.query('SELECT u.id,u.username FROM users u JOIN group_chat_me
 }));
 app.get('/api/groups/:id/messages',route(async(req,res)=>{
 const g=req.params.id,u=req.user.id;if(!validId(g))return res.sendStatus(400);if(!await member(g,u))return res.sendStatus(403);
-res.json((await db.query('SELECT m.*,u.username FROM group_chat_messages m JOIN users u ON u.id=m.sender WHERE m.group_id=$1 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker=$2 AND blocked=m.sender) OR (blocked=$2 AND blocker=m.sender)) ORDER BY m.id DESC LIMIT 100',[g,u])).rows.reverse());
+res.json((await db.query('SELECT m.*,u.username,CASE WHEN m.sender=$2 THEN (SELECT COALESCE(json_agg(json_build_object('user_id',r.user_id,'delivered_at',r.delivered_at,'read_at',r.read_at)),'[]'::json) FROM group_message_receipts r JOIN group_chat_members gm ON gm.group_id=m.group_id AND gm.user_id=r.user_id WHERE r.message_id=m.id) ELSE '[]'::json END AS receipts FROM group_chat_messages m JOIN users u ON u.id=m.sender WHERE m.group_id=$1 AND NOT EXISTS(SELECT 1 FROM blocks WHERE (blocker=$2 AND blocked=m.sender) OR (blocked=$2 AND blocker=m.sender)) ORDER BY m.id DESC LIMIT 100',[g,u])).rows.reverse());
 }));
 app.post('/api/groups/:id/messages',route(async(req,res)=>{
 const g=req.params.id,u=req.user.id,b=req.body.body;if(!validId(g)||typeof b!=='string'||!b.trim()||b.length>2000)return res.sendStatus(400);

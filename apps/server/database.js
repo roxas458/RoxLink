@@ -16,6 +16,7 @@ try {
   await migrationClient.query(await readFile(new URL('./migrations/011.sql',import.meta.url),'utf8'));
   await migrationClient.query(await readFile(new URL('./migrations/012.sql',import.meta.url),'utf8'));
   await migrationClient.query(await readFile(new URL('./migrations/013.sql',import.meta.url),'utf8'));
+  await migrationClient.query(await readFile(new URL('./migrations/014.sql',import.meta.url),'utf8'));
   console.log('Database initialized');
 } catch(err) {
   await migrationClient.query('ROLLBACK').catch(()=>{});
