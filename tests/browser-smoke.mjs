@@ -18,6 +18,17 @@ const long='x'.repeat(1800);
 await page.locator('.group-thread .dm-compose').getByRole('textbox').fill(long);
 await page.locator('.group-thread .dm-compose button').click();
 await page.locator('.group-thread .dm-text').filter({hasText:long}).waitFor();
+const preference=await page.evaluate(async()=>{const r=await fetch('/api/presence/preferences');return r.json()});
+assert.equal(preference.share_presence,false);
+await page.locator('.group-thread .interaction-menu summary').first().click();
+await page.locator('.group-thread .interaction-menu').first().getByRole('button',{name:/^(Reply|Ответить)$/}).click();
+await page.locator('.group-thread .reply-bar').waitFor();
+await page.locator('.group-thread .reply-bar button').click();
+await page.locator('.group-thread .conversation-search summary').last().click();
+await page.locator('.group-thread .conversation-search input').fill('xxxx');
+await page.locator('.group-thread .conversation-search form button').click();
+await page.locator('.group-thread .conversation-search article').first().waitFor();
+
 assert.ok(await page.locator('.group-thread').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
 assert.deepEqual(errors,[]);await page.close();
 }}finally{await browser.close()}
