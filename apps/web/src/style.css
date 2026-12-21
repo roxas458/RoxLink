@@ -56,3 +56,5 @@ button,input,select{font:inherit}button{background:var(--accent);border-radius:6
 .conversation-search{padding:8px 12px;border-bottom:1px solid var(--line);max-height:200px;overflow:auto;flex-shrink:0}.conversation-search summary{cursor:pointer;color:var(--muted)}.conversation-search form{display:flex;gap:8px;margin:8px 0}.conversation-search input{min-width:0;flex:1}.conversation-search article{padding:6px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.conversation-search p{margin:4px 0}
 
 .message-quote,.reply-bar{border-left:3px solid var(--accent);padding:6px 10px;margin:4px 0;overflow-wrap:anywhere}.reply-bar{display:flex;justify-content:space-between;min-width:0}.reply-bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.interaction-menu summary{cursor:pointer;font-size:12px;color:var(--muted)}.interaction-menu button{padding:4px 7px;font-size:12px}
+
+.friend-online{color:#39b878;font-size:12px}.social input{scroll-margin-bottom:12px}
