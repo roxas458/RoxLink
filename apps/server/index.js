@@ -1,3 +1,4 @@
+import {conversationMedia} from './conversation-media.js';
 import {groupRoutes} from './groups.js';
 import {discoveryRoutes} from './discovery.js';
 import {fileURLToPath} from 'node:url';
@@ -29,6 +30,7 @@ discoveryRoutes(app,db,route);
 groupRoutes(app,db,route);
 accountRoutes(app,db,route,sessionHash);
 mediaRoutes(app,db,route);
+conversationMedia(app,db,route);
 profileImages(app,db,route);
 channelRoutes(app,db,route);
 const server=createRealtime({app,db,route,user,origin});
