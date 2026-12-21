@@ -1,3 +1,5 @@
+import {forwardingRoutes} from './forwarding.js';
+import {presenceRoutes} from './presence.js';
 import {conversationActions} from './conversation-actions.js';
 import {conversationMedia} from './conversation-media.js';
 import {groupRoutes} from './groups.js';
@@ -33,6 +35,8 @@ accountRoutes(app,db,route,sessionHash);
 mediaRoutes(app,db,route);
 conversationMedia(app,db,route);
 conversationActions(app,db,route);
+presenceRoutes(app,db,route);
+forwardingRoutes(app,db,route);
 profileImages(app,db,route);
 channelRoutes(app,db,route);
 const server=createRealtime({app,db,route,user,origin});
