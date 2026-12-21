@@ -15,7 +15,7 @@ await page.locator('.social').waitFor();
 await page.locator('.conversation-row').filter({hasText:'UX test group'}).first().click();
 await page.locator('.group-thread').waitFor();
 const long='x'.repeat(1800);
-await page.locator('.group-thread .dm-compose input').fill(long);
+await page.locator('.group-thread .dm-compose').getByRole('textbox').fill(long);
 await page.locator('.group-thread .dm-compose button').click();
 await page.locator('.group-thread .dm-text').filter({hasText:long}).waitFor();
 assert.ok(await page.locator('.group-thread').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
