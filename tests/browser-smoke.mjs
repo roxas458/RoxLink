@@ -30,5 +30,30 @@ await page.locator('.group-thread .conversation-search form button').click();
 await page.locator('.group-thread .conversation-search article').first().waitFor();
 
 assert.ok(await page.locator('.group-thread').evaluate(el=>el.scrollWidth<=el.clientWidth+1));
+const checks=await page.evaluate(async()=>{
+const post=(url,body)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+const groups=await (await fetch('/api/groups')).json();
+const source=groups.find(g=>g.name==='UX test group').id;
+const messages=await (await fetch('/api/groups/'+source+'/messages')).json();
+const messageId=messages[0].id;
+const created=await post('/api/groups',{name:'Forward regression'});
+const target=(await created.json()).group_id;
+const prefix='/api/conversation-actions/group/'+source;
+const react=await post(prefix+'/react',{messageId,emoji:'👍',remove:false});
+const pin=await post(prefix+'/pin',{messageId,pinned:true});
+const details=await (await fetch(prefix+'/details')).json();
+const forward=await post('/api/conversations/forward',{sourceKind:'group',sourceId:source,messageId,targetKind:'group',targetId:target});
+const denied=await post('/api/conversations/forward',{sourceKind:'group',sourceId:target,messageId,targetKind:'group',targetId:source});
+const copied=await (await fetch('/api/groups/'+target+'/messages')).json();
+const enable=await post('/api/presence/preferences',{share_presence:true});
+const preference=await (await fetch('/api/presence/preferences')).json();
+const disable=await post('/api/presence/preferences',{share_presence:false});
+return {react:react.status,pin:pin.status,details,forward:forward.status,denied:denied.status,copied,enable:enable.status,preference,disable:disable.status};
+});
+assert.equal(checks.react,204);assert.equal(checks.pin,204);
+assert.ok(checks.details.some(d=>d.pinned_at&&d.reactions.some(r=>r.emoji==='👍'&&r.mine)));
+assert.equal(checks.forward,201);assert.equal(checks.denied,403);
+assert.equal(checks.copied[0].body,long);
+assert.equal(checks.enable,204);assert.equal(checks.preference.share_presence,true);assert.equal(checks.disable,204);
 assert.deepEqual(errors,[]);await page.close();
 }}finally{await browser.close()}
